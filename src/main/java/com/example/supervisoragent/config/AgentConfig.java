@@ -1,9 +1,7 @@
 package com.example.supervisoragent.config;
 
-import com.example.supervisoragent.agent.OrderAgent;
-import com.example.supervisoragent.agent.RefundAgent;
-import com.example.supervisoragent.agent.ResponseAgent;
-import com.example.supervisoragent.agent.ShippingAgent;
+import com.example.supervisoragent.agent.*;
+import com.example.supervisoragent.tool.ChangeOrderTool;
 import com.example.supervisoragent.tool.OrderTool;
 import com.example.supervisoragent.tool.RefundTool;
 import com.example.supervisoragent.tool.ShippingTool;
@@ -37,12 +35,20 @@ public class AgentConfig {
     }
 
     @Bean
-    public SupervisorAgent supervisorAgent(ChatModel chatModel, OrderAgent orderAgent, RefundAgent refundAgent, ResponseAgent responseAgent, ShippingAgent shippingAgent) {
+    public ChangeOrderStatusAgent changeStatusAgent(ChatModel chatModel, ChangeOrderTool changeOrderTool){
+        return AgenticServices.agentBuilder(ChangeOrderStatusAgent.class)
+                .chatModel(chatModel)
+                .tools(changeOrderTool)
+                .build();
+    }
+
+    @Bean
+    public SupervisorAgent supervisorAgent(ChatModel chatModel, ChangeOrderStatusAgent changeOrderStatusAgent, OrderAgent orderAgent, RefundAgent refundAgent, ResponseAgent responseAgent, ShippingAgent shippingAgent) {
 
         return AgenticServices.supervisorBuilder()
                 .chatModel(chatModel)
                 .subAgents(orderAgent, refundAgent
-                        , responseAgent,
+                        , responseAgent,changeOrderStatusAgent,
                         shippingAgent)
                 .responseStrategy(SupervisorResponseStrategy.LAST)
                 .build();
