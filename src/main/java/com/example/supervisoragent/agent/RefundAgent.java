@@ -1,0 +1,26 @@
+package com.example.supervisoragent.agent;
+
+import dev.langchain4j.agentic.Agent;
+import dev.langchain4j.service.UserMessage;
+import dev.langchain4j.service.V;
+
+public interface RefundAgent {
+    @UserMessage("""
+            Customer request:
+            {{request}}
+
+            Order information:
+            {{orderDetails}}
+
+            Determine the current order status from the order information.
+            Use the refund tool to check whether this order is eligible for a refund.
+            Return only the refund decision and the policy explanation.
+            """)
+    @Agent(outputKey = "refundDecision",
+    description = """
+            Use this agent when the user asks whether
+            an order is eligible for a refund.
+            This agent requires orderDetails first.
+            """)
+    String checkRefund(@V("request") String request, @V("orderDetails") String orderDetails);
+}

@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SuperVisoraGENT – Project Overview</title>
+<style>
+  body { font-family: -apple-system, "Segoe UI", Roboto, sans-serif; max-width: 920px; margin: 2rem auto; padding: 0 1rem; color: #222; line-height: 1.6; }
+  h1 { border-bottom: 3px solid #0b5fff; padding-bottom: .4rem; }
+  h2 { margin-top: 2.2rem; color: #0b5fff; }
+  table { border-collapse: collapse; width: 100%; margin: 1rem 0; }
+  th, td { border: 1px solid #ddd; padding: .5rem .7rem; text-align: left; vertical-align: top; }
+  th { background: #f2f5fb; }
+  pre { background: #1e1e2e; color: #e6e6e6; padding: 1rem; border-radius: 6px; overflow-x: auto; }
+  code { background: #f2f2f2; padding: .1rem .3rem; border-radius: 3px; }
+  pre code { background: none; padding: 0; }
+  .flow { background: #f7f9fc; border: 1px solid #dde5f4; border-radius: 6px; padding: 1rem; font-family: monospace; white-space: pre; overflow-x: auto; }
+  .note { background: #fff8e1; border-left: 4px solid #ffb300; padding: .6rem 1rem; margin: 1rem 0; }
+</style>
+</head>
+<body>
+
+<h1>SuperVisoraGENT</h1>
+<p>A customer-support AI service built with <strong>Spring Boot 4.2</strong> and <strong>LangChain4j agentic</strong>.
+A <em>supervisor agent</em> reads a customer's natural-language request and decides which specialised sub-agents to call
+(order, shipping, refund), then composes a final answer from real data stored in SQL Server.</p>
+
+<h2>Tech stack</h2>
+<table>
+  <tr><th>Area</th><th>Technology</th></tr>
+  <tr><td>Language / runtime</td><td>Java 17</td></tr>
+  <tr><td>Framework</td><td>Spring Boot 4.2.0 (Web MVC, Data JPA)</td></tr>
+  <tr><td>AI</td><td>LangChain4j 1.21.0-beta31 (<code>langchain4j-agentic</code>, OpenAI starter)</td></tr>
+  <tr><td>Database</td><td>Microsoft SQL Server 2022 (Docker) via <code>mssql-jdbc</code>, Hibernate <code>ddl-auto: update</code></td></tr>
+  <tr><td>Packaging</td><td>Maven, Dockerfile, docker-compose</td></tr>
+</table>
+
+<h2>Architecture</h2>
+<div class="flow">Client ──GET /api/ai-support/supervisor?request=...──▶ AiSupportController
+                                                         │
+                                                         ▼
+                                                  SupervisorAgent (LLM planner)
+                              ┌──────────────┬───────────┴───────┬───────────────┐
+                              ▼              ▼                   ▼               ▼
+                         OrderAgent    ShippingAgent        RefundAgent    ResponseAgent
+                              │              │                   │          (final answer)
+                         OrderTool     ShippingTool          RefundTool
+                              ▼              ▼                   ▼
+                          orders     shipment_tracking     refund_policy      (SQL Server)</div>
+
+<h2>Agents</h2>
+<table>
+  <tr><th>Agent</th><th>Output key</th><th>Purpose</th></tr>
+  <tr><td><code>OrderAgent</code></td><td><code>orderDetails</code></td><td>Extracts the order ID from the request and fetches order status/details via <code>OrderTool</code>.</td></tr>
+  <tr><td><code>ShippingAgent</code></td><td><code>shippingDetails</code></td><td>Returns carrier, tracking number, location, ETA and status via <code>ShippingTool</code>. Needs <code>orderDetails</code>.</td></tr>
+  <tr><td><code>RefundAgent</code></td><td><code>refundDecision</code></td><td>Checks refund eligibility from the order status via <code>RefundTool</code>. Needs <code>orderDetails</code>.</td></tr>
+  <tr><td><code>ResponseAgent</code></td><td><code>finalResponse</code></td><td>Writes the final customer reply from the collected data without inventing facts.</td></tr>
+</table>
+<p>The supervisor uses <code>SupervisorResponseStrategy.LAST</code>, so the last sub-agent's output is returned to the caller.</p>
+
+<h2>Tools &amp; data</h2>
+<table>
+  <tr><th>Tool</th><th>Methods</th><th>Table</th></tr>
+  <tr><td><code>OrderTool</code></td><td><code>getOrderStatus(orderId)</code>, <code>cancelOrder(orderId)</code></td><td><code>orders</code></td></tr>
+  <tr><td><code>ShippingTool</code></td><td><code>getShippingInfo(orderId)</code></td><td><code>shipment_tracking</code></td></tr>
+  <tr><td><code>RefundTool</code></td><td><code>checkRefundEligibility(orderStatus)</code></td><td><code>refund_policy</code></td></tr>
+</table>
+
+<h2>REST API</h2>
+<table>
+  <tr><th>Method</th><th>Path</th><th>Parameters</th><th>Response</th></tr>
+  <tr><td>GET</td><td><code>/api/ai-support/supervisor</code></td><td><code>request</code> (query, required)</td><td>Plain-text answer from the supervisor agent</td></tr>
+</table>
+
+<h2>Running locally</h2>
+<pre><code># 1. Start SQL Server (port 1433)
+docker compose up -d sqlserver
+
+# 2. Provide your OpenAI key and start the app
+set GEMINI_API_KEY=your-gemini-key
+mvnw spring-boot:run</code></pre>
+
+<table>
+  <tr><th>Setting</th><th>Value</th></tr>
+  <tr><td>JDBC URL</td><td><code>jdbc:sqlserver://localhost:1433;encrypt=true;trustServerCertificate=true</code></td></tr>
+  <tr><td>Username</td><td><code>sa</code></td></tr>
+  <tr><td>Password</td><td><code>${DB_PASSWORD}</code>, default <code>SuperVisor@SQL2024</code></td></tr>
+  <tr><td>App port</td><td>8080 locally (9004 in docker compose)</td></tr>
+</table>
+<div class="note">The SA password must satisfy SQL Server's complexity policy. Seed the <code>orders</code>, <code>shipment_tracking</code> and <code>refund_policy</code> tables before testing. The configured model is <code>gemini-3.5-flash-lite</code> through the native LangChain4j Gemini module.</div>
+
+<h2>Testing with cURL</h2>
+<p>Replace the port with <code>9004</code> if running through docker compose. <code>-G</code> with <code>--data-urlencode</code> safely encodes the query string.</p>
+
+<h3>Order status</h3>
+<pre><code>curl -G "http://localhost:8080/api/ai-support/supervisor" \
+  --data-urlencode "request=What is the status of order ORD-1001?"</code></pre>
+
+<h3>Shipping / tracking number</h3>
+<pre><code>curl -G "http://localhost:8080/api/ai-support/supervisor" \
+  --data-urlencode "request=Give me the tracking number and current location of order ORD-1001"</code></pre>
+
+<h3>Refund eligibility</h3>
+<pre><code>curl -G "http://localhost:8080/api/ai-support/supervisor" \
+  --data-urlencode "request=Can I get a refund for order ORD-1001?"</code></pre>
+
+<h3>Combined question</h3>
+<pre><code>curl -G "http://localhost:8080/api/ai-support/supervisor" \
+  --data-urlencode "request=Where is order ORD-1001, when will it arrive, and is it refundable?"</code></pre>
+
+<h3>Windows PowerShell</h3>
+<pre><code>curl.exe -G "http://localhost:8080/api/ai-support/supervisor" `
+  --data-urlencode "request=What is the status of order ORD-1001?"</code></pre>
+
+<h3>Troubleshooting</h3>
+<table>
+  <tr><th>Symptom</th><th>Likely cause</th></tr>
+  <tr><td>500 Internal Server Error</td><td>Missing/invalid OpenAI API key or wrong model name; check app logs.</td></tr>
+  <tr><td>Login failed for user 'sa'</td><td>Another SQL Server container is using port 1433 with a different password.</td></tr>
+  <tr><td>Connection refused on 1433</td><td>SQL Server container not running or its password failed the complexity policy.</td></tr>
+  <tr><td>"No shipment found" / refund error</td><td>Seed data missing for that order ID or status.</td></tr>
+</table>
+
+</body>
+</html>
