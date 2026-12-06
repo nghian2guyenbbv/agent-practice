@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SuperVisoraGENT – Tổng quan dự án</title>
+<style>
+  body { font-family: -apple-system, "Segoe UI", Roboto, sans-serif; max-width: 920px; margin: 2rem auto; padding: 0 1rem; color: #222; line-height: 1.6; }
+  h1 { border-bottom: 3px solid #0b5fff; padding-bottom: .4rem; }
+  h2 { margin-top: 2.2rem; color: #0b5fff; }
+  table { border-collapse: collapse; width: 100%; margin: 1rem 0; }
+  th, td { border: 1px solid #ddd; padding: .5rem .7rem; text-align: left; vertical-align: top; }
+  th { background: #f2f5fb; }
+  pre { background: #1e1e2e; color: #e6e6e6; padding: 1rem; border-radius: 6px; overflow-x: auto; }
+  code { background: #f2f2f2; padding: .1rem .3rem; border-radius: 3px; }
+  pre code { background: none; padding: 0; }
+  .flow { background: #f7f9fc; border: 1px solid #dde5f4; border-radius: 6px; padding: 1rem; font-family: monospace; white-space: pre; overflow-x: auto; }
+  .note { background: #fff8e1; border-left: 4px solid #ffb300; padding: .6rem 1rem; margin: 1rem 0; }
+</style>
+</head>
+<body>
+
+<h1>SuperVisoraGENT</h1>
+<p>Dịch vụ AI hỗ trợ khách hàng được xây dựng bằng <strong>Spring Boot 4.2</strong> và <strong>LangChain4j agentic</strong>.
+Một <em>supervisor agent</em> đọc yêu cầu bằng ngôn ngữ tự nhiên của khách hàng và quyết định gọi các sub-agent chuyên biệt nào
+(đơn hàng, vận chuyển, hoàn tiền), sau đó soạn câu trả lời cuối cùng từ dữ liệu thật lưu trong SQL Server.</p>
+
+<h2>Công nghệ sử dụng</h2>
+<table>
+  <tr><th>Lĩnh vực</th><th>Công nghệ</th></tr>
+  <tr><td>Ngôn ngữ / runtime</td><td>Java 17</td></tr>
+  <tr><td>Framework</td><td>Spring Boot 4.2.0 (Web MVC, Data JPA)</td></tr>
+  <tr><td>AI</td><td>LangChain4j 1.21.0-beta31 (<code>langchain4j-agentic</code>, OpenAI starter)</td></tr>
+  <tr><td>Cơ sở dữ liệu</td><td>Microsoft SQL Server 2022 (Docker) qua <code>mssql-jdbc</code>, Hibernate <code>ddl-auto: update</code></td></tr>
+  <tr><td>Đóng gói</td><td>Maven, Dockerfile, docker-compose</td></tr>
+</table>
+
+<h2>Kiến trúc</h2>
+<div class="flow">Client ──GET /api/ai-support/supervisor?request=...──▶ AiSupportController
+                                                         │
+                                                         ▼
+                                                  SupervisorAgent (LLM planner)
+                              ┌──────────────┬───────────┴───────┬───────────────┐
+                              ▼              ▼                   ▼               ▼
+                         OrderAgent    ShippingAgent        RefundAgent    ResponseAgent
+                              │              │                   │       (câu trả lời cuối)
+                         OrderTool     ShippingTool          RefundTool
+                              ▼              ▼                   ▼
+                          orders     shipment_tracking     refund_policy      (SQL Server)</div>
+
+<h2>Các Agent</h2>
+<table>
+  <tr><th>Agent</th><th>Output key</th><th>Mục đích</th></tr>
+  <tr><td><code>OrderAgent</code></td><td><code>orderDetails</code></td><td>Trích xuất mã đơn hàng từ yêu cầu và lấy trạng thái/chi tiết đơn hàng qua <code>OrderTool</code>.</td></tr>
+  <tr><td><code>ShippingAgent</code></td><td><code>shippingDetails</code></td><td>Trả về đơn vị vận chuyển, mã vận đơn, vị trí, ngày giao dự kiến và trạng thái qua <code>ShippingTool</code>. Cần <code>orderDetails</code>.</td></tr>
+  <tr><td><code>RefundAgent</code></td><td><code>refundDecision</code></td><td>Kiểm tra khả năng hoàn tiền dựa trên trạng thái đơn hàng qua <code>RefundTool</code>. Cần <code>orderDetails</code>.</td></tr>
+  <tr><td><code>ResponseAgent</code></td><td><code>finalResponse</code></td><td>Viết câu trả lời cuối cùng cho khách hàng từ dữ liệu đã thu thập, không bịa đặt thông tin.</td></tr>
+</table>
+<p>Supervisor dùng <code>SupervisorResponseStrategy.LAST</code>, nên kết quả của sub-agent cuối cùng được trả về cho người gọi.</p>
+
+<h3>Khóa trạng thái của Agent: <code>@V</code> và <code>@K</code></h3>
+<p>Cả hai annotation đều gắn một tham số của phương thức với một giá trị trong agentic scope dùng chung. Điểm khác nhau là cách khai báo khóa.</p>
+<table>
+  <tr><th></th><th><code>@V("name")</code></th><th><code>@K(SomeKey.class)</code></th></tr>
+  <tr><td>Khóa được khai báo bằng</td><td>Chuỗi thông thường</td><td>Class implement <code>TypedKey&lt;T&gt;</code></td></tr>
+  <tr><td>An toàn khi gõ sai</td><td>Chỉ phát hiện lúc chạy</td><td>Trình biên dịch kiểm tra</td></tr>
+  <tr><td>Khi thiếu giá trị</td><td>Ném <code>MissingArgumentException</code></td><td>Dùng <code>defaultValue()</code> của khóa</td></tr>
+</table>
+<p>Supervisor quyết định lúc chạy sẽ gọi agent nào, nên <code>shippingDetails</code> hoặc <code>refundDecision</code> có thể không bao giờ được ghi. Vì vậy <code>ResponseAgent</code> đọc <code>orderDetails</code>, <code>shippingDetails</code> và <code>refundDecision</code> bằng <code>@K</code> cùng các khóa trong <code>agent/key/</code> (<code>OrderDetails</code>, <code>ShippingDetails</code>, <code>RefundDecision</code>). Mỗi khóa override <code>name()</code> để giữ nguyên khóa scope hiện có (nếu không, <code>TypedKey</code> sẽ dùng tên class làm khóa) và có giá trị mặc định là <code>"Not available"</code>.</p>
+<p>Tài liệu tham khảo:</p>
+<ul>
+  <li><a href="https://docs.langchain4j.dev/tutorials/agents">LangChain4j: Agents and Agentic AI</a> (<code>@V</code>, <code>@K</code>, <code>TypedKey</code>, supervisor, agentic scope)</li>
+  <li><a href="https://docs.langchain4j.dev/tutorials/spring-boot-integration">LangChain4j: Spring Boot integration</a></li>
+  <li><a href="https://docs.spring.io/spring-boot/index.html">Tài liệu tham khảo Spring Boot</a></li>
+  <li><a href="https://docs.spring.io/spring-data/jpa/reference/">Tài liệu tham khảo Spring Data JPA</a></li>
+</ul>
+
+<h2>Tool &amp; dữ liệu</h2>
+<table>
+  <tr><th>Tool</th><th>Phương thức</th><th>Bảng</th></tr>
+  <tr><td><code>OrderTool</code></td><td><code>getOrderStatus(orderId)</code>, <code>cancelOrder(orderId)</code></td><td><code>orders</code></td></tr>
+  <tr><td><code>ShippingTool</code></td><td><code>getShippingInfo(orderId)</code></td><td><code>shipment_tracking</code></td></tr>
+  <tr><td><code>RefundTool</code></td><td><code>checkRefundEligibility(orderStatus)</code></td><td><code>refund_policy</code></td></tr>
+</table>
+
+<h2>REST API</h2>
+<table>
+  <tr><th>Method</th><th>Đường dẫn</th><th>Tham số</th><th>Phản hồi</th></tr>
+  <tr><td>GET</td><td><code>/api/ai-support/supervisor</code></td><td><code>request</code> (query, bắt buộc)</td><td>Câu trả lời dạng văn bản thuần từ supervisor agent</td></tr>
+</table>
+
+<h2>Chạy trên máy local</h2>
+<pre><code># 1. Khởi động SQL Server (cổng 1433)
+docker compose up -d sqlserver
+
+# 2. Cung cấp API key và khởi động ứng dụng
+set GEMINI_API_KEY=your-gemini-key
+mvnw spring-boot:run</code></pre>
+
+<table>
+  <tr><th>Cấu hình</th><th>Giá trị</th></tr>
+  <tr><td>JDBC URL</td><td><code>jdbc:sqlserver://localhost:1433;encrypt=true;trustServerCertificate=true</code></td></tr>
+  <tr><td>Username</td><td><code>sa</code></td></tr>
+  <tr><td>Password</td><td><code>${DB_PASSWORD}</code>, mặc định <code>SuperVisor@SQL2024</code></td></tr>
+  <tr><td>Cổng ứng dụng</td><td>8080 khi chạy local (9004 khi dùng docker compose)</td></tr>
+</table>
+<div class="note">Mật khẩu SA phải thỏa chính sách độ phức tạp của SQL Server. Hãy nạp dữ liệu mẫu cho các bảng <code>orders</code>, <code>shipment_tracking</code> và <code>refund_policy</code> trước khi test. Model được cấu hình là <code>gemini-3.5-flash-lite</code> thông qua module Gemini gốc của LangChain4j.</div>
+
+<h2>Kiểm thử bằng cURL</h2>
+<p>Thay cổng bằng <code>9004</code> nếu chạy qua docker compose. <code>-G</code> kết hợp <code>--data-urlencode</code> giúp mã hóa query string an toàn.</p>
+
+<h3>Trạng thái đơn hàng</h3>
+<pre><code>curl -G "http://localhost:8080/api/ai-support/supervisor" \
+  --data-urlencode "request=What is the status of order ORD-1001?"</code></pre>
+
+<h3>Vận chuyển / mã vận đơn</h3>
+<pre><code>curl -G "http://localhost:8080/api/ai-support/supervisor" \
+  --data-urlencode "request=Give me the tracking number and current location of order ORD-1001"</code></pre>
+
+<h3>Khả năng hoàn tiền</h3>
+<pre><code>curl -G "http://localhost:8080/api/ai-support/supervisor" \
+  --data-urlencode "request=Can I get a refund for order ORD-1001?"</code></pre>
+
+<h3>Câu hỏi kết hợp</h3>
+<pre><code>curl -G "http://localhost:8080/api/ai-support/supervisor" \
+  --data-urlencode "request=Where is order ORD-1001, when will it arrive, and is it refundable?"</code></pre>
+
+<h3>Windows PowerShell</h3>
+<pre><code>curl.exe -G "http://localhost:8080/api/ai-support/supervisor" `
+  --data-urlencode "request=What is the status of order ORD-1001?"</code></pre>
+
+<h3>Xử lý sự cố</h3>
+<table>
+  <tr><th>Triệu chứng</th><th>Nguyên nhân có thể</th></tr>
+  <tr><td>500 Internal Server Error</td><td>API key thiếu/không hợp lệ hoặc sai tên model; kiểm tra log ứng dụng.</td></tr>
+  <tr><td>Login failed for user 'sa'</td><td>Một container SQL Server khác đang dùng cổng 1433 với mật khẩu khác.</td></tr>
+  <tr><td>Connection refused trên cổng 1433</td><td>Container SQL Server chưa chạy hoặc mật khẩu không đạt chính sách độ phức tạp.</td></tr>
+  <tr><td>"No shipment found" / lỗi hoàn tiền</td><td>Thiếu dữ liệu mẫu cho mã đơn hàng hoặc trạng thái đó.</td></tr>
+  <tr><td><code>MissingArgumentException: Missing argument: ...</code></td><td>Một tham số của agent dùng <code>@V</code> cho khóa mà supervisor chưa từng ghi; hãy dùng <code>@K</code> với giá trị mặc định.</td></tr>
+</table>
+
+</body>
+</html>

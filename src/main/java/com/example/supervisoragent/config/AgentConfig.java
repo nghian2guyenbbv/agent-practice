@@ -16,7 +16,10 @@ import org.springframework.context.annotation.Configuration;
 public class AgentConfig {
     @Bean
     public OrderAgent orderAgent(ChatModel chatModel, OrderTool orderTools) {
-        return AgenticServices.agentBuilder(OrderAgent.class).chatModel(chatModel).tools(orderTools).outputKey("orderDetails").build();
+        return AgenticServices.agentBuilder(OrderAgent.class)
+                .chatModel(chatModel)
+                .tools(orderTools).outputKey("orderDetails")
+                .build();
     }
 
     @Bean

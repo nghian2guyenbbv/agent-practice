@@ -1,6 +1,10 @@
 package com.example.supervisoragent.agent;
 
+import com.example.supervisoragent.agent.key.OrderDetails;
+import com.example.supervisoragent.agent.key.RefundDecision;
+import com.example.supervisoragent.agent.key.ShippingDetails;
 import dev.langchain4j.agentic.Agent;
+import dev.langchain4j.agentic.declarative.K;
 import dev.langchain4j.service.UserMessage;
 import dev.langchain4j.service.V;
 
@@ -26,7 +30,7 @@ public interface ResponseAgent {
             Create the final customer response using available order, shipping and refund information
             """)
     String createResponse(@V("request") String request,
-                          @V("orderDetails") String orderDetails,
-                          @V("shippingDetails") String shippingDetails,
-                          @V("refundDecision") String refundDecision);
+                          @K(OrderDetails.class) String orderDetails,
+                          @K(ShippingDetails.class) String shippingDetails,
+                          @K(RefundDecision.class) String refundDecision);
 }

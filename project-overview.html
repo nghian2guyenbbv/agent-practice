@@ -58,6 +58,23 @@ A <em>supervisor agent</em> reads a customer's natural-language request and deci
 </table>
 <p>The supervisor uses <code>SupervisorResponseStrategy.LAST</code>, so the last sub-agent's output is returned to the caller.</p>
 
+<h3>Agent state keys: <code>@V</code> vs <code>@K</code></h3>
+<p>Both annotations bind a method parameter to a value in the shared agentic scope. They differ in how the key is declared.</p>
+<table>
+  <tr><th></th><th><code>@V("name")</code></th><th><code>@K(SomeKey.class)</code></th></tr>
+  <tr><td>Key declared as</td><td>Plain string</td><td>Class implementing <code>TypedKey&lt;T&gt;</code></td></tr>
+  <tr><td>Typo safety</td><td>Runtime only</td><td>Checked by the compiler</td></tr>
+  <tr><td>Missing value</td><td>Throws <code>MissingArgumentException</code></td><td>Uses the key's <code>defaultValue()</code></td></tr>
+</table>
+<p>The supervisor decides at runtime which agents to call, so <code>shippingDetails</code> or <code>refundDecision</code> may never be written. <code>ResponseAgent</code> therefore reads <code>orderDetails</code>, <code>shippingDetails</code> and <code>refundDecision</code> with <code>@K</code> and the keys in <code>agent/key/</code> (<code>OrderDetails</code>, <code>ShippingDetails</code>, <code>RefundDecision</code>). Each key overrides <code>name()</code> to keep the existing scope key (otherwise <code>TypedKey</code> uses the class simple name) and defaults to <code>"Not available"</code>.</p>
+<p>References:</p>
+<ul>
+  <li><a href="https://docs.langchain4j.dev/tutorials/agents">LangChain4j: Agents and Agentic AI</a> (<code>@V</code>, <code>@K</code>, <code>TypedKey</code>, supervisor, agentic scope)</li>
+  <li><a href="https://docs.langchain4j.dev/tutorials/spring-boot-integration">LangChain4j: Spring Boot integration</a></li>
+  <li><a href="https://docs.spring.io/spring-boot/index.html">Spring Boot reference documentation</a></li>
+  <li><a href="https://docs.spring.io/spring-data/jpa/reference/">Spring Data JPA reference documentation</a></li>
+</ul>
+
 <h2>Tools &amp; data</h2>
 <table>
   <tr><th>Tool</th><th>Methods</th><th>Table</th></tr>
@@ -119,6 +136,7 @@ mvnw spring-boot:run</code></pre>
   <tr><td>Login failed for user 'sa'</td><td>Another SQL Server container is using port 1433 with a different password.</td></tr>
   <tr><td>Connection refused on 1433</td><td>SQL Server container not running or its password failed the complexity policy.</td></tr>
   <tr><td>"No shipment found" / refund error</td><td>Seed data missing for that order ID or status.</td></tr>
+  <tr><td><code>MissingArgumentException: Missing argument: ...</code></td><td>An agent parameter uses <code>@V</code> for a key the supervisor never wrote; use <code>@K</code> with a default value.</td></tr>
 </table>
 
 </body>
