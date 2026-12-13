@@ -1,0 +1,24 @@
+spring:
+  application:
+    name: mcp-client-server
+  ai:
+    google:
+      genai:
+        api-key: ${}
+        chat:
+          model: gemini-3.5-flash-lite
+    mcp:
+      client:
+        enabled: true
+        stdio:
+          servers-configuration: 'classpath:mcp-server.json'
+# Serve the app on its default port (8080); expose Swagger on the management port.
+management:
+  server:
+    port: 8081
+  endpoints:
+    web:
+      exposure:
+        include: openapi,swagger-ui
+springdoc:
+  use-management-port: true
