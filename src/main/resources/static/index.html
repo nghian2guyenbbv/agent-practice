@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Overview and quick start for the MCP Client Server project.">
+  <title>MCP Client Server | Project Guide</title>
+  <style>
+    :root { color-scheme: light; --ink: #17243b; --muted: #5d6c80; --blue: #2458d3; --line: #dce4ef; --paper: #fff; --wash: #f3f6fb; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--wash); color: var(--ink); font: 16px/1.65 system-ui, -apple-system, "Segoe UI", sans-serif; }
+    header { padding: 72px 24px 64px; color: white; background: linear-gradient(125deg, #14264a, #2458d3); }
+    .wrap { width: min(920px, 100%); margin: auto; }
+    .eyebrow { color: #c9d8ff; font-size: .8rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
+    h1 { margin: 12px 0; font-size: clamp(2.3rem, 7vw, 4rem); line-height: 1.1; }
+    header p { max-width: 680px; margin: 16px 0 0; color: #e2eaff; font-size: 1.1rem; }
+    main { padding: 32px 24px 64px; }
+    section { margin: 18px 0; padding: 24px 28px; border: 1px solid var(--line); border-radius: 16px; background: var(--paper); box-shadow: 0 8px 24px #17243b0a; }
+    h2 { margin: 0 0 12px; font-size: 1.25rem; }
+    p { margin: 8px 0; color: var(--muted); }
+    code, pre { border-radius: 8px; background: #f0f3f9; color: #233653; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
+    code { padding: 2px 6px; overflow-wrap: anywhere; }
+    pre { overflow-x: auto; padding: 16px; line-height: 1.55; }
+    a { color: var(--blue); font-weight: 650; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+    .tile { padding: 14px; border-radius: 10px; background: var(--wash); }
+    .tile strong { display: block; }
+    footer { padding: 0 24px 32px; color: var(--muted); text-align: center; font-size: .9rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <div class="eyebrow">Spring Boot · Spring AI · Model Context Protocol</div>
+      <h1>MCP Client Server</h1>
+      <p>A Java service that connects a Gemini chat model to tools provided by MCP servers. Send a prompt to the chat endpoint and the model can use the configured filesystem tools to help answer it.</p>
+    </div>
+  </header>
+  <main class="wrap">
+    <section>
+      <h2>How it works</h2>
+      <div class="grid">
+        <div class="tile"><strong>1 · Request</strong><p>Send a message to the REST chat endpoint.</p></div>
+        <div class="tile"><strong>2 · Model</strong><p>Spring AI forwards the prompt to Google Gemini.</p></div>
+        <div class="tile"><strong>3 · MCP tools</strong><p>The model receives tools from the configured MCP filesystem server.</p></div>
+      </div>
+    </section>
+    <section>
+      <h2>Run with Docker Compose</h2>
+      <p>Set a Google AI API key in your shell or in a local <code>.env</code> file, then start the service:</p>
+      <pre>GOOGLE_API_KEY=your-key
+docker compose up --build</pre>
+      <p>The MCP filesystem server is launched through <code>npx</code> and can read the mounted project workspace.</p>
+    </section>
+    <section>
+      <h2>Try the API</h2>
+      <pre>GET /mcp-client/chat?message=Summarize%20the%20project</pre>
+      <p>Example: <a href="/mcp-client/chat?message=What%20can%20you%20help%20me%20with%3F">Send a sample chat request</a></p>
+      <p>OpenAPI and Swagger UI are available on the management port at <a href="http://localhost:8081/swagger-ui/index.html">localhost:8081/swagger-ui/index.html</a>.</p>
+    </section>
+  </main>
+  <footer>Project overview · Java 17 · Spring Boot</footer>
+</body>
+</html>
