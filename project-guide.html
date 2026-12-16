@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>IT Support Assistant — Project Guide</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #172033;
+      --muted: #526078;
+      --paper: #ffffff;
+      --wash: #f3f6fb;
+      --line: #dce4ef;
+      --blue: #2858c5;
+      --code: #101827;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--wash);
+      color: var(--ink);
+      font: 16px/1.65 system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    main { width: min(900px, calc(100% - 32px)); margin: 44px auto; }
+    header, section {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 26px 30px;
+      margin-bottom: 18px;
+      box-shadow: 0 8px 24px rgb(23 32 51 / 5%);
+    }
+    h1, h2 { line-height: 1.25; }
+    h1 { margin: 0 0 8px; font-size: clamp(1.8rem, 4vw, 2.5rem); }
+    h2 { margin: 0 0 14px; font-size: 1.35rem; }
+    p { margin: 8px 0 14px; }
+    .intro, .muted { color: var(--muted); }
+    .tag {
+      display: inline-block;
+      margin: 0 6px 8px 0;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: #eaf0ff;
+      color: #244ca6;
+      font-size: .86rem;
+      font-weight: 650;
+    }
+    code {
+      padding: 2px 5px;
+      border-radius: 4px;
+      background: #edf1f7;
+      font-family: Consolas, "Cascadia Code", monospace;
+      font-size: .92em;
+    }
+    pre {
+      overflow-x: auto;
+      margin: 12px 0 18px;
+      padding: 16px 18px;
+      border-radius: 9px;
+      background: var(--code);
+      color: #e8eef8;
+      font: 13.5px/1.6 Consolas, "Cascadia Code", monospace;
+      white-space: pre;
+    }
+    pre code { padding: 0; background: none; color: inherit; }
+    ul, ol { padding-left: 22px; }
+    li { margin: 5px 0; }
+    .note {
+      padding: 12px 15px;
+      border-left: 4px solid var(--blue);
+      border-radius: 4px;
+      background: #f0f5ff;
+      color: #34435d;
+    }
+    a { color: var(--blue); }
+    @media (max-width: 600px) {
+      main { width: min(100% - 20px, 900px); margin: 18px auto; }
+      header, section { padding: 21px 18px; }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="tag">Spring Boot</p><p class="tag">Spring AI</p><p class="tag">Gemini</p><p class="tag">MySQL</p>
+    <h1>IT Support Assistant</h1>
+    <p class="intro">A small Spring Boot application where Gemini helps users troubleshoot IT issues and can create support tickets or add comments through Spring AI tools.</p>
+  </header>
+
+  <section>
+    <h2>How it works</h2>
+    <ol>
+      <li>A client sends a message to <code>POST /api/support/chat</code>.</li>
+      <li>The chat controller sends the message to Spring AI's <code>ChatClient</code>, configured to use Gemini.</li>
+      <li>The assistant can call <code>createTicket</code> or <code>addComment</code> on <code>ITSupportTicketTool</code> when the request needs those actions.</li>
+      <li><code>SupportTicketService</code> and <code>SupportTicketRepository</code> save ticket data with JPA to MySQL.</li>
+    </ol>
+    <p>The ticket description and email are stored in <code>support_tickets</code>. Comments are stored in <code>support_ticket_comments</code>.</p>
+  </section>
+
+  <section>
+    <h2>Requirements</h2>
+    <ul>
+      <li>Java 17 or later</li>
+      <li>A Google Gemini API key</li>
+      <li>A running MySQL server and an existing database (defaults to <code>it_support</code>)</li>
+    </ul>
+    <p>Set the environment variables before starting the app. The database values shown here match the defaults in <code>application.yaml</code>; change them for your MySQL account.</p>
+    <pre><code>$env:GOOGLE_API_KEY = "your-gemini-api-key"
+$env:DB_URL = "jdbc:mysql://localhost:3306/it_support"
+$env:DB_USERNAME = "root"
+$env:DB_PASSWORD = "your-mysql-password"
+.\mvnw.cmd spring-boot:run</code></pre>
+    <p class="note">The database itself must exist before startup. Hibernate creates or updates the application tables using <code>ddl-auto: update</code>.</p>
+  </section>
+
+  <section>
+    <h2>Run with Docker Compose</h2>
+    <ol>
+      <li>Copy <code>.env.example</code> to <code>.env</code>.</li>
+      <li>Set your Gemini API key and choose database passwords in <code>.env</code>.</li>
+      <li>Build the app image and start the app with MySQL.</li>
+    </ol>
+    <pre><code>Copy-Item .env.example .env<br># Edit .env, then run:<br>docker compose up --build</code></pre>
+    <p>The app is available at <code>http://localhost:8080</code>. MySQL data is kept in the named <code>mysql_data</code> volume when containers are stopped or recreated.</p>
+    <p>Stop the containers with <code>docker compose down</code>. To also remove the stored MySQL data, run <code>docker compose down -v</code>.</p>
+  </section>
+
+  <section>
+    <h2>Try the chat endpoint</h2>
+    <p>Run these commands in PowerShell. Use <code>curl.exe</code> to avoid PowerShell's historical <code>curl</code> alias.</p>
+
+    <h3>Create a support ticket</h3>
+    <pre><code>curl.exe -X POST "http://localhost:8080/api/support/chat" -H "Content-Type: application/json" -d '{"message":"I cannot connect to the VPN. Please create a support ticket for me. My email is alex@example.com."}'</code></pre>
+    <p>The response is JSON with a <code>response</code> field. The assistant's reply should include the newly created ticket ID.</p>
+
+    <h3>Add a comment to a ticket</h3>
+    <p>Replace <code>1</code> with the ticket ID returned by the create request.</p>
+    <pre><code>curl.exe -X POST "http://localhost:8080/api/support/chat" -H "Content-Type: application/json" -d '{"message":"Add this comment to support ticket 1: I restarted the VPN client and the issue is still happening."}'</code></pre>
+  </section>
+
+  <section>
+    <h2>Project components</h2>
+    <ul>
+      <li><code>SupportChatController</code> — REST endpoint for chat messages.</li>
+      <li><code>SupportChatConfiguration</code> — Gemini chat client, support instructions, and available tools.</li>
+      <li><code>ITSupportTicketTool</code> — tool methods Gemini can invoke for ticket operations. Each <code>@Tool</code> declares a name, description, direct-return choice, confirmation choice, and result converter.</li>
+      <li><code>SupportTicketToolResultConverter</code> — formats a newly created ticket result for Gemini.</li>
+      <li><code>SupportTicketService</code>, <code>SupportTicketRepository</code>, and <code>SupportTicket</code> — ticket operations and MySQL persistence.</li>
+    </ul>
+    <p>Ticket tools currently set <code>requiresConfirmation = false</code>, so the chat endpoint can execute them in its normal tool loop. Setting it to <code>true</code> requires the application to present the pending call and resume it after a user's approval.</p>
+  </section>
+</main>
+</body>
+</html>

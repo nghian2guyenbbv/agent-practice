@@ -1,0 +1,17 @@
+spring:
+  application:
+    name: it-mcp-server
+  ai:
+    google:
+      genai:
+        api-key: ${GOOGLE_API_KEY:}
+        chat:
+          model: gemini-3.5-flash-lite
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3306/it_support}
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
