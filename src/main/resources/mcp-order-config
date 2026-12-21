@@ -1,0 +1,11 @@
+[mcp_servers.order-mcp.tools.createOrder]
+approval_model = "approve"
+
+[mcp_servers.order-mcp.tools.searchOrder]
+approval_model = "approve"
+
+[mcp_servers.order-mcp.tools.updateOrder]
+approval_mode = "approve"
+
+[mcp_servers.order-mcp.tools.getAllOrders]
+approval_mode = "approve"
