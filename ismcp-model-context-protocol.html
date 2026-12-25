@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1020">
+  <title>MCP — Model Context Protocol</title>
+  <style>
+    :root{color-scheme:dark;--bg:#0b1020;--panel:#121a2e;--panel2:#17223b;--line:#293653;--text:#e8eefc;--muted:#aab7d2;--accent:#73e0c1;--blue:#8ab4ff;--good:#73e0a3;--bad:#ff8f9a;--shadow:0 18px 50px #0005}
+    *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(ellipse at 80% -15%,#1d3158 0,transparent 36%),var(--bg);color:var(--text);font:16px/1.65 system-ui,-apple-system,"Segoe UI",sans-serif}
+    a{color:var(--blue)}a:hover{color:var(--accent)}code,pre{font-family:ui-monospace,SFMono-Regular,Consolas,monospace}code{color:#a9d2ff;background:#0a1121;padding:.12em .35em;border-radius:5px}pre{overflow:auto;background:#080e1b;border:1px solid var(--line);border-radius:12px;padding:16px;color:#d8e5ff;font-size:.9rem;line-height:1.55}header{padding:56px max(24px,calc((100vw - 1180px)/2)) 36px;border-bottom:1px solid var(--line)}
+    .eyebrow{color:var(--accent);text-transform:uppercase;letter-spacing:.16em;font-size:.76rem;font-weight:750}h1{font-size:clamp(2.2rem,6vw,4.2rem);line-height:1.05;max-width:850px;margin:.5rem 0 1rem;letter-spacing:-.045em}header p{max-width:760px;color:var(--muted);font-size:1.12rem;margin:0}.badges{display:flex;gap:9px;flex-wrap:wrap;margin-top:22px}.badge{border:1px solid var(--line);background:#ffffff08;padding:5px 11px;border-radius:999px;color:#c7d6ef;font-size:.85rem}
+    .wrap{width:min(1180px,calc(100% - 40px));margin:0 auto}.toc{display:flex;flex-wrap:wrap;gap:10px;padding:22px 0 8px}.toc a{text-decoration:none;border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:8px 12px;font-size:.9rem}.intro{margin:22px 0 30px;padding:16px 20px;border-left:3px solid var(--accent);background:#73e0c10c;border-radius:0 12px 12px 0;color:#d2deef}
+    section.topic{scroll-margin-top:20px;padding:28px 0 42px;border-top:1px solid var(--line)}.topic h2{font-size:1.7rem;line-height:1.2;margin:0 0 8px}.lead{margin:0 0 20px;color:var(--muted)}.topic-grid{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(330px,.92fr);gap:18px;align-items:start}.panel{min-width:0;background:linear-gradient(155deg,#141d33,#101729);border:1px solid var(--line);border-radius:16px;padding:22px;box-shadow:var(--shadow)}.panel h3{margin:0 0 14px;font-size:1.12rem;display:flex;align-items:center;gap:9px}.label{color:var(--accent);font-size:.72rem;letter-spacing:.12em;text-transform:uppercase}.panel p:first-of-type{margin-top:0}.panel p:last-child{margin-bottom:0}.panel ul{padding-left:22px;margin:8px 0}.panel li+li{margin-top:7px}.note{padding:12px 14px;margin:14px 0;background:#8ab4ff10;border:1px solid #8ab4ff33;border-radius:10px;color:#d7e4fb}.keypoint{color:var(--accent);font-weight:700}.practice-stack{display:grid;gap:14px}.card{border:1px solid var(--line);background:#0e1628;border-radius:13px;padding:16px}.qnum{color:var(--accent);font-size:.74rem;text-transform:uppercase;letter-spacing:.12em;font-weight:750}.question{font-weight:650;margin:5px 0 12px}.options{display:grid;gap:7px}.option{appearance:none;width:100%;text-align:left;background:#151f34;color:var(--text);border:1px solid #30415f;border-radius:9px;padding:9px 11px;cursor:pointer;font:inherit;font-size:.92rem;transition:.15s}.option:hover:not(:disabled){border-color:var(--blue);background:#1a2943}.option:disabled{cursor:default;opacity:.82}.option.selected{border-color:var(--blue);opacity:1}.option.correct{border-color:var(--good);background:#73e0a315;opacity:1}.option.wrong{border-color:var(--bad);background:#ff8f9a12;opacity:1}.feedback{display:none;margin-top:12px;border-top:1px solid var(--line);padding-top:10px}.feedback.show{display:block}.answer{font-weight:750;color:var(--good);margin-bottom:8px}.why{margin:6px 0;font-size:.86rem;color:#c0cce0}.why b{color:var(--text)}.retry{margin-top:8px;background:transparent;border:1px solid var(--line);color:var(--blue);border-radius:8px;padding:7px 10px;cursor:pointer}.retry:hover{border-color:var(--blue)}
+    .source-box{margin:28px 0 50px;padding:22px;border:1px solid var(--line);border-radius:16px;background:var(--panel)}.source-box h2{font-size:1.2rem;margin:0 0 10px}.source-box ul{padding-left:22px;margin:0}.source-note{color:var(--muted);font-size:.9rem;margin:12px 0 0}footer{border-top:1px solid var(--line);padding:20px;text-align:center;color:#8291ad;font-size:.85rem}
+    @media(max-width:800px){header{padding:42px 22px 30px}.wrap{width:min(100% - 28px,700px)}.topic-grid{grid-template-columns:minmax(0,1fr)}.panel{padding:18px}.practice-stack{grid-template-columns:1fr}}
+    @media(max-width:420px){.wrap{width:calc(100% - 22px)}.toc{gap:7px}.toc a{font-size:.82rem;padding:7px 9px}pre{font-size:.78rem;padding:12px}.card{padding:13px}}
+    @media print{body{background:#fff;color:#111}.panel,.source-box,.toc a,.card{background:#fff;color:#111;box-shadow:none;border-color:#aaa}header,section.topic{border-color:#aaa}.lead,.source-note,.intro{color:#333}.option{color:#111;background:#fff}.feedback{display:block!important}.feedback:not(.show){display:none!important}.toc{display:none}a{color:#0645ad}pre{color:#111;background:#f3f3f3;white-space:pre-wrap}}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="eyebrow">Tài liệu ôn tập · MCP</div>
+    <h1>Model Context Protocol</h1>
+    <p>MCP chuẩn hóa cách một ứng dụng AI kết nối với công cụ và dữ liệu bên ngoài. Trang này tổng hợp cuộc trao đổi về API key, JSON-RPC, transport, Streamable HTTP, stdio và SSE.</p>
+    <div class="badges"><span class="badge">JSON-RPC 2.0</span><span class="badge">Streamable HTTP</span><span class="badge">stdio</span><span class="badge">Ví dụ dự án Order MCP</span></div>
+  </header>
+  <main class="wrap">
+    <nav class="toc" aria-label="Mục lục">
+      <a href="#keys">1 · Client, server, API key</a><a href="#messages">2 · JSON-RPC</a><a href="#transports">3 · Transport</a><a href="#http-legacy">4 · HTTP+SSE cũ và mới</a>
+    </nav>
+    <div class="intro"><strong>Cách nhớ nhanh:</strong> JSON-RPC là <em>nội dung/cấu trúc tin nhắn</em>; stdio và HTTP là <em>đường vận chuyển</em>. Streamable HTTP dùng cơ chế web quen thuộc, nhưng MCP quy định cách dùng nó cho các tin nhắn MCP.</div>
+
+    <section class="topic" id="keys">
+      <h2>1. MCP client, server và API key</h2>
+      <p class="lead">MCP kết nối ứng dụng/host có thể dùng AI với server cung cấp công cụ hoặc dữ liệu. API key của model và xác thực MCP là hai việc khác nhau.</p>
+      <div class="topic-grid">
+        <article class="panel"><h3><span class="label">Tóm tắt kiến thức</span></h3>
+          <p><strong>MCP server</strong> công bố khả năng như tools, resources hoặc prompts. <strong>MCP client</strong> trong một host/ứng dụng kết nối tới server và gửi yêu cầu MCP. Server không nhất thiết phải tự gọi mô hình AI.</p>
+          <ul>
+            <li>Trong dự án này có MCP server cho đơn hàng, có tool <code>searchOrder</code> nhận <code>orderId</code>. Repo không có triển khai MCP client.</li>
+            <li>Đã quét project và không thấy cấu hình API key, token hay secret. Server không gọi model provider nên không cần model API key để chạy.</li>
+            <li>Ứng dụng AI/client có thể cần API key riêng nếu chính ứng dụng gọi model được host bởi nhà cung cấp. Key đó thuộc cấu hình của AI app/provider, không tự động là credential cho MCP.</li>
+            <li>MCP không bắt buộc mọi kết nối phải có API key. Server có thể yêu cầu xác thực. Repo này không cấu hình xác thực; Spring AI HTTP MCP endpoint mặc định không xác thực.</li>
+          </ul>
+          <div class="note"><strong>Cấu hình repo:</strong> <a href="src/main/resources/application.yaml">application.yaml</a> đặt cổng 8080 và protocol <code>STREAMABLE</code>. <a href="docker-compose.yml">docker-compose.yml</a> ánh xạ host port 9004 tới container port 8080. Khi chạy Docker cục bộ, URL endpoint mặc định là <code>http://localhost:9004/mcp</code>.</div>
+          <p class="source-note">Nếu endpoint được đưa ra ngoài máy local, cần xem xét bảo vệ endpoint bằng xác thực và kiểm soát truy cập phù hợp.</p>
+        </article>
+        <article class="panel"><h3><span class="label">Thẻ luyện tập</span></h3><div class="practice-stack" data-topic="keys"></div></article>
+      </div>
+    </section>
+
+    <section class="topic" id="messages">
+      <h2>2. JSON-RPC: hình dạng của tin nhắn</h2>
+      <p class="lead">JSON-RPC mô tả request/response mà client và server trao đổi; nó không quy định dữ liệu phải đi qua stdio hay HTTP.</p>
+      <div class="topic-grid">
+        <article class="panel"><h3><span class="label">Tóm tắt kiến thức</span></h3>
+          <p>MCP dùng <strong>JSON-RPC 2.0</strong> để mã hóa thông điệp. Tin nhắn có thể là request, response hoặc notification. Request có method, parameters và ID để ghép câu trả lời với yêu cầu tương ứng.</p>
+          <p>Một vòng trao đổi phổ biến: client khởi tạo phiên (<code>initialize</code>), hỏi danh sách công cụ (<code>tools/list</code>), rồi gọi công cụ bằng <code>tools/call</code>. Client gửi JSON-RPC message; server xử lý và trả kết quả theo giao thức.</p>
+          <pre><code>{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "tools/call",
+  "params": {
+    "name": "searchOrder",
+    "arguments": { "orderId": 123 }
+  }
+}</code></pre>
+          <p>Ví dụ trên là <em>nội dung</em> của yêu cầu gọi tool. Transport quyết định cách gửi JSON này: chẳng hạn POST body trên HTTP hoặc dòng dữ liệu qua stdin.</p>
+        </article>
+        <article class="panel"><h3><span class="label">Thẻ luyện tập</span></h3><div class="practice-stack" data-topic="messages"></div></article>
+      </div>
+    </section>
+
+    <section class="topic" id="transports">
+      <h2>3. Các cách vận chuyển: stdio và Streamable HTTP</h2>
+      <p class="lead">Transport là “con đường” mang cùng loại tin nhắn MCP. MCP còn cho phép transport tùy chỉnh nếu cả hai phía hỗ trợ nó.</p>
+      <div class="topic-grid">
+        <article class="panel"><h3><span class="label">Tóm tắt kiến thức</span></h3>
+          <ul>
+            <li><strong>stdio:</strong> client khởi chạy server như một tiến trình con. Client ghi JSON-RPC vào stdin, server đọc; server ghi JSON-RPC ra stdout, client đọc. Thường dùng khi server chạy local. Log có thể đi stderr; stdout cần dành cho thông điệp giao thức.</li>
+            <li><strong>Streamable HTTP:</strong> server chạy độc lập trên HTTP. Client gửi mỗi message bằng POST tới một MCP endpoint. Server có thể trả một JSON object hoặc SSE stream. GET tùy chọn có thể dùng để client nhận tin nhắn riêng do server chủ động gửi.</li>
+            <li>Streamable HTTP không phải WebSocket. Nó dùng HTTP; SSE là một cách tùy chọn để server phát các thông điệp lần lượt trên response stream.</li>
+            <li>Với project này, Spring AI mặc định dùng endpoint <code>/mcp</code>; Docker map cổng host 9004 vào 8080 trong container. Vì vậy URL local là <code>http://localhost:9004/mcp</code> nếu không đổi cấu hình endpoint.</li>
+          </ul>
+          <div class="note"><strong>“Luồng sự kiện”</strong> nghĩa là server có thể gửi từng thông điệp/cập nhật khi chúng sẵn sàng, thay vì chờ gom hết thành một phản hồi cuối. Tool tra đơn đơn giản thường chỉ trả một kết quả cuối; streaming là khả năng của transport, không có nghĩa mọi request đều phải streaming.</div>
+          <p>Streamable HTTP mới hơn trong MCP, nhưng xây trên cơ chế web có sẵn như HTTP POST/GET và SSE. Vì vậy cách MCP chuẩn hóa việc trao đổi là mới hơn; HTTP streaming bản thân nó không mới đối với web.</p>
+        </article>
+        <article class="panel"><h3><span class="label">Thẻ luyện tập</span></h3><div class="practice-stack" data-topic="transports"></div></article>
+      </div>
+    </section>
+
+    <section class="topic" id="http-legacy">
+      <h2>4. HTTP+SSE cũ so với Streamable HTTP</h2>
+      <p class="lead">Cả hai cách đều vận chuyển tin nhắn MCP/JSON-RPC. Khác biệt chính là các HTTP endpoint và kết nối được sắp xếp như thế nào.</p>
+      <div class="topic-grid">
+        <article class="panel"><h3><span class="label">Tóm tắt kiến thức</span></h3>
+          <p><strong>Cách cũ HTTP+SSE:</strong> client mở GET tới endpoint SSE để nhận tin nhắn từ server. Server thông báo một endpoint khác để client gửi yêu cầu bằng POST. Đường nhận và đường gửi tách riêng.</p>
+          <p><strong>Streamable HTTP:</strong> thường dùng một endpoint chung, ví dụ <code>/mcp</code>. Client gửi JSON-RPC bằng POST. Server có thể trả JSON đơn lẻ hoặc SSE stream trong response; client cũng có thể mở GET trên endpoint đó để nghe thông điệp server chủ động gửi.</p>
+          <ul>
+            <li>Cách đóng gói JSON-RPC/MCP nhìn chung vẫn tương tự; thay đổi chủ yếu nằm ở cách HTTP mang tin nhắn.</li>
+            <li>HTTP+SSE là transport cũ để tương thích với client/server cũ. Tích hợp mới thường chọn Streamable HTTP.</li>
+            <li>Streamable HTTP có thể stream nhưng không bắt buộc: server vẫn có thể trả một JSON response bình thường.</li>
+            <li>Đừng nhầm SSE với WebSocket: SSE là luồng server → client trên HTTP response; client gửi request bằng HTTP riêng. WebSocket dùng kết nối hai chiều.</li>
+          </ul>
+          <div class="note"><strong>Sơ đồ ngắn:</strong><br>Cũ: <code>GET /sse</code> nhận stream &nbsp;+&nbsp; <code>POST /message</code> gửi request<br>Mới: <code>POST /mcp</code> gửi request và nhận JSON/SSE; <code>GET /mcp</code> là stream tùy chọn</div>
+        </article>
+        <article class="panel"><h3><span class="label">Thẻ luyện tập</span></h3><div class="practice-stack" data-topic="http-legacy"></div></article>
+      </div>
+    </section>
+
+    <aside class="source-box" aria-labelledby="sources-title">
+      <h2 id="sources-title">Nguồn và ghi chú</h2>
+      <ul>
+        <li><a href="https://modelcontextprotocol.io/specification/2025-06-18/basic/transports" target="_blank" rel="noopener">Đặc tả MCP: Transports</a> — JSON-RPC, stdio, Streamable HTTP, phiên và tương thích ngược.</li>
+        <li><a href="https://docs.spring.io/spring-ai/reference/mcp/server/streamable-http.html" target="_blank" rel="noopener">Spring AI: Streamable HTTP MCP Server</a> — cấu hình server WebMVC, protocol và endpoint mặc định.</li>
+        <li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events" target="_blank" rel="noopener">MDN: Server-Sent Events</a> — cơ chế SSE trong web.</li>
+        <li><a href="src/main/resources/application.yaml">application.yaml</a> và <a href="docker-compose.yml">docker-compose.yml</a> trong repo.</li>
+      </ul>
+      <p class="source-note">Tài liệu tóm tắt các nội dung đã trao đổi và cấu hình quan sát được trong repo. URL <code>/mcp</code> giả định ứng dụng dùng endpoint mặc định, không có cấu hình khác ghi đè.</p>
+    </aside>
+  </main>
+  <footer>Trang học tĩnh, tự chứa · Có thể lưu hoặc in từ trình duyệt</footer>
+  <script>
+    const quizzes={
+      keys:[
+        {q:"Server Order MCP trong repo cần loại key nào để tự gọi model AI?",a:1,opts:["API key luôn được MCP cấp sẵn","Không cần model API key; server không gọi model","Mỗi orderId là một API key","MCP client phải gửi key của OpenAI cho mọi server"],why:["MCP không tự cấp API key; đây không phải yêu cầu chung của giao thức.","Đúng. Server này cung cấp tool đơn hàng và không gọi model provider.","orderId là tham số tra cứu đơn hàng, không phải credential.","Model key chỉ cần ở app gọi model nếu provider yêu cầu; không tự động dùng để xác thực mọi MCP server."]},
+        {q:"API key của model được đặt ở đâu nếu một host dùng model provider có yêu cầu key?",a:2,opts:["Bắt buộc trong JSON-RPC tools/call","Trong docker port mapping","Trong cấu hình ứng dụng gọi model/provider","Luôn trong application.yaml của MCP server"],why:["tools/call mang tên và tham số tool, không phải nơi mặc định đặt model credential.","Port mapping chỉ ánh xạ cổng mạng.","Đúng. Key thuộc cấu hình host/app tích hợp model, trừ khi thiết kế triển khai quy định khác.","Server này không gọi model và không có key trong application.yaml; server auth là cấu hình riêng."]}
+      ],
+      messages:[
+        {q:"JSON-RPC đóng vai trò gì trong MCP?",a:0,opts:["Định dạng/cấu trúc request, response và notification","Một loại API key","Một kiểu container Docker","Một giao thức chỉ dành riêng cho stdio"],why:["Đúng. JSON-RPC biểu diễn method, params, ID và nội dung phản hồi.","API key là thông tin xác thực, không phải định dạng message.","Docker container đóng gói/chạy ứng dụng; không định nghĩa message MCP.","JSON-RPC có thể đi qua nhiều transport, gồm stdio và HTTP."]},
+        {q:"Trong ví dụ MCP, method nào dùng để gọi một tool?",a:3,opts:["server.port","tools/list","initialize","tools/call"],why:["server.port là cấu hình cổng của ứng dụng, không phải MCP method gọi tool.","tools/list lấy danh sách tool có sẵn.","initialize bắt đầu trao đổi/đàm phán phiên.","Đúng. tools/call gọi tool; params thường có tên tool và arguments."]}
+      ],
+      transports:[
+        {q:"stdio transport thường kết nối client với server như thế nào?",a:1,opts:["Qua WebSocket trên internet","Client chạy server con và trao đổi qua stdin/stdout","Qua HTTP POST tới /mcp","Qua API key trong URL"],why:["WebSocket không phải mô tả của stdio.","Đúng. Đây là mô hình phổ biến cho MCP server chạy local.","HTTP POST là cách của Streamable HTTP.","API key không liên quan đến cơ chế truyền stdin/stdout."]},
+        {q:"Project này dùng transport và URL local nào theo cấu hình hiện tại?",a:2,opts:["stdio tại localhost:9004","HTTP+SSE tại /sse","Streamable HTTP tại http://localhost:9004/mcp","WebSocket tại ws://localhost:8080"],why:["Repo cấu hình WebMVC server HTTP, không phải stdio.","Protocol được đặt STREAMABLE, không phải HTTP+SSE cũ.","Đúng nếu chạy docker-compose và dùng endpoint mặc định /mcp; host port 9004 ánh xạ tới app 8080.","Không có cấu hình WebSocket trong repo."]}
+      ],
+      "http-legacy":[
+        {q:"Khác biệt chính giữa HTTP+SSE cũ và Streamable HTTP là gì?",a:1,opts:["Cũ dùng XML; mới dùng JSON-RPC","Cách tổ chức endpoint/luồng HTTP; message MCP nhìn chung vẫn tương tự","Cũ cần model API key; mới thì không","Mới bỏ hoàn toàn HTTP"],why:["Cả hai vận chuyển message MCP/JSON-RPC; không phải chuyển XML sang JSON.","Đúng. Cách cũ tách đường SSE và POST; mới gom về một MCP endpoint với POST và GET tùy chọn.","Transport không quyết định model-provider credential.","Streamable HTTP vẫn là HTTP."]},
+        {q:"SSE event stream nghĩa là gì trong ngữ cảnh này?",a:0,opts:["Server gửi các message/cập nhật lần lượt qua HTTP khi chúng sẵn sàng","Một file JSON lớn được tải trước khi bắt đầu","Một kết nối WebSocket hai chiều","Một API key mới được phát theo từng request"],why:["Đúng. Thay vì đợi gom xong, server có thể gửi các sự kiện/message khi có.","Đó là phản hồi tải một lần, không phải stream sự kiện.","SSE chạy trên HTTP và là luồng server → client; không phải WebSocket.","SSE là cơ chế truyền dữ liệu, không phải xác thực."]}
+      ]
+    };
+    function render(){
+      document.querySelectorAll('.practice-stack[data-topic]').forEach((host,ti)=>{
+        const items=quizzes[host.dataset.topic]||[];
+        items.forEach((item,qi)=>{
+          const card=document.createElement('div');card.className='card';
+          const title=document.createElement('div');title.className='qnum';title.textContent=`Câu ${qi+1}`;card.append(title);
+          const q=document.createElement('div');q.className='question';q.textContent=item.q;card.append(q);
+          const opts=document.createElement('div');opts.className='options';card.append(opts);
+          const fb=document.createElement('div');fb.className='feedback';fb.setAttribute('aria-live','polite');card.append(fb);
+          const buttons=[];
+          item.opts.forEach((label,i)=>{const b=document.createElement('button');b.type='button';b.className='option';b.innerHTML=`<strong>${'ABCD'[i]}.</strong> ${label}`;b.addEventListener('click',()=>{
+            if(b.disabled)return;buttons.forEach((x,j)=>{x.disabled=true;if(j===item.a)x.classList.add('correct');if(j===i&&i!==item.a)x.classList.add('wrong');if(j===i)x.classList.add('selected')});
+            fb.classList.add('show');const result=document.createElement('div');result.className='answer';result.textContent=i===item.a?'Chính xác!':'Chưa đúng. Đáp án đúng là '+ 'ABCD'[item.a]+'.';fb.append(result);
+            item.why.forEach((ex,j)=>{const line=document.createElement('p');line.className='why';line.innerHTML=`<b>${'ABCD'[j]}:</b> ${ex}`;fb.append(line)});
+            const retry=document.createElement('button');retry.type='button';retry.className='retry';retry.textContent='Thử lại';retry.addEventListener('click',()=>renderCard(host,card,item,qi));fb.append(retry);
+          });buttons.push(b);opts.append(b)});
+          host.append(card);
+        });
+      });
+    }
+    function renderCard(host,old,item,qi){
+      const replacement=document.createElement('div');replacement.className='card';
+      const title=document.createElement('div');title.className='qnum';title.textContent=`Câu ${qi+1}`;replacement.append(title);
+      const q=document.createElement('div');q.className='question';q.textContent=item.q;replacement.append(q);
+      const opts=document.createElement('div');opts.className='options';replacement.append(opts);
+      const fb=document.createElement('div');fb.className='feedback';fb.setAttribute('aria-live','polite');replacement.append(fb);
+      item.opts.forEach((label,i)=>{const b=document.createElement('button');b.type='button';b.className='option';b.innerHTML=`<strong>${'ABCD'[i]}.</strong> ${label}`;b.addEventListener('click',()=>{if(b.disabled)return;Array.from(opts.children).forEach((x,j)=>{x.disabled=true;if(j===item.a)x.classList.add('correct');if(j===i&&i!==item.a)x.classList.add('wrong');if(j===i)x.classList.add('selected')});fb.classList.add('show');const result=document.createElement('div');result.className='answer';result.textContent=i===item.a?'Chính xác!':'Chưa đúng. Đáp án đúng là '+ 'ABCD'[item.a]+'.';fb.append(result);item.why.forEach((ex,j)=>{const line=document.createElement('p');line.className='why';line.innerHTML=`<b>${'ABCD'[j]}:</b> ${ex}`;fb.append(line)});const retry=document.createElement('button');retry.type='button';retry.className='retry';retry.textContent='Thử lại';retry.addEventListener('click',()=>renderCard(host,replacement,item,qi));fb.append(retry)});opts.append(b)});
+      old.replaceWith(replacement);
+    }
+    render();
+  </script>
+</body>
+</html>

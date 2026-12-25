@@ -1,0 +1,22 @@
+services:
+  mssql:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: chat-memory-db
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "YourStrong!Passw0rd"
+    ports:
+      - "1433:1433"
+
+  order-mcp-server:
+    depends_on:
+      - mssql
+    environment:
+      DB_HOST: mssql
+      GEMINI_MODEL: gemini-3.5-flash-lite
+      GOOGLE_API_KEY:
+    build: .
+    container_name: order-mcp-server
+    ports:
+      - "9004:8080"
+    restart: unless-stopped

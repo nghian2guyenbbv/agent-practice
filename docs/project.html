@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>order-mcp-server</title>
+<style>
+  body { font-family: Segoe UI, Arial, sans-serif; max-width: 900px; margin: 2rem auto; padding: 0 1rem; color: #222; line-height: 1.5; }
+  pre { background: #1e1e1e; color: #ddd; padding: 12px; border-radius: 6px; overflow-x: auto; }
+  code { background: #eee; padding: 1px 4px; border-radius: 3px; }
+  pre code { background: none; padding: 0; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { border: 1px solid #ccc; padding: 6px 10px; text-align: left; }
+  th { background: #f3f3f3; }
+</style>
+</head>
+<body>
+<h1>order-mcp-server (POC)</h1>
+<p>Spring Boot 4.2.0 / Java 17 application that exposes order operations as <b>MCP tools</b> (Spring AI 2.1.0-M1, Streamable HTTP)
+and adds a <b>Gemini chat endpoint with persistent chat memory</b> stored in SQL Server.</p>
+
+<h2>Architecture</h2>
+<ul>
+  <li><b>MCP server</b> – <code>OrderTool</code> (<code>@Tool</code>): <code>searchOrder</code>, <code>createOrder</code>, <code>getAllOrders</code>, <code>updateOrder</code>, <code>deleteOrder</code>, registered in <code>ToolConfiguration</code>.</li>
+  <li><b>Orders</b> – in-memory <code>OrderService</code> (seeded with order 123); REST <code>GET /api/orders/{id}</code>.</li>
+  <li><b>Chat</b> – <code>ChatClient</code> (Gemini) + <code>MessageChatMemoryAdvisor</code> + <code>MessageWindowChatMemory</code> (last 20 messages) + JDBC <code>ChatMemoryRepository</code> (SQL Server). The chat client can call the order tools.</li>
+</ul>
+
+<h2>Run</h2>
+<pre><code>docker compose up -d mssql
+$env:GOOGLE_API_KEY="&lt;your key&gt;"
+mvn spring-boot:run</code></pre>
+<p>Defaults: app on <code>localhost:8080</code>; SQL Server <code>localhost:1433</code>, user <code>sa</code>, DB <code>master</code>
+(override with <code>DB_HOST</code>, <code>DB_NAME</code>, <code>DB_USER</code>, <code>DB_PASSWORD</code>). The chat-memory table is created on startup.</p>
+
+<h2>Endpoints</h2>
+<table>
+<tr><th>Method</th><th>Path</th><th>Purpose</th></tr>
+<tr><td>GET</td><td>/api/orders/{id}</td><td>Get an order</td></tr>
+<tr><td>POST</td><td>/api/chat?conversationId=</td><td>Send a message (body = plain text)</td></tr>
+<tr><td>GET</td><td>/api/chat/conversations</td><td>List conversation IDs</td></tr>
+<tr><td>GET</td><td>/api/chat/{id}/messages</td><td>Get stored messages</td></tr>
+<tr><td>PUT</td><td>/api/chat/{id}/messages/{index}</td><td>Edit the text of a stored message (404 if index invalid)</td></tr>
+<tr><td>DELETE</td><td>/api/chat/{id}</td><td>Clear a conversation (204)</td></tr>
+<tr><td>POST</td><td>/mcp</td><td>MCP Streamable HTTP endpoint</td></tr>
+</table>
+
+<h2>Test with cURL</h2>
+<p>On Windows PowerShell use <code>curl.exe</code> (not the <code>curl</code> alias).</p>
+
+<h3>1. Send messages (creates memory)</h3>
+<pre><code>curl.exe -X POST "http://localhost:8080/api/chat?conversationId=u1" -H "Content-Type: text/plain" -d "My name is Nghia. Show me order 123"
+
+curl.exe -X POST "http://localhost:8080/api/chat?conversationId=u1" -H "Content-Type: text/plain" -d "What is my name?"</code></pre>
+
+<h3>2. List conversations</h3>
+<pre><code>curl.exe http://localhost:8080/api/chat/conversations</code></pre>
+
+<h3>3. Get messages</h3>
+<pre><code>curl.exe http://localhost:8080/api/chat/u1/messages</code></pre>
+
+<h3>4. Update message at index 0</h3>
+<pre><code>curl.exe -X PUT "http://localhost:8080/api/chat/u1/messages/0" -H "Content-Type: text/plain" -d "My name is Alex. Show me order 123"
+
+curl.exe http://localhost:8080/api/chat/u1/messages</code></pre>
+
+<h3>5. Delete conversation</h3>
+<pre><code>curl.exe -i -X DELETE http://localhost:8080/api/chat/u1
+curl.exe http://localhost:8080/api/chat/u1/messages    # expect []</code></pre>
+
+<h3>6. Order REST and MCP</h3>
+<pre><code>curl.exe http://localhost:8080/api/orders/123
+
+curl.exe -X POST http://localhost:8080/mcp -H "Content-Type: application/json" -H "Accept: application/json, text/event-stream" -d "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-03-26\",\"capabilities\":{},\"clientInfo\":{\"name\":\"curl\",\"version\":\"1.0\"}}}"</code></pre>
+
+<h2>Notes</h2>
+<ul>
+  <li>Updating a message only changes stored history; it does not regenerate the model's later replies.</li>
+  <li><code>createOrder</code> uses random IDs (the sequence counter is unused).</li>
+</ul>
+</body>
+</html>

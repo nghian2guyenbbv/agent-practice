@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "order-mcp-server": {
+      "type": "http",
+      "url": "http://localhost:9004/mcp",
+      "tools": ["searchOrder", "createOrder", "getAllOrders", "updateOrder", "deleteOrder"]
+    }
+  }
+}
