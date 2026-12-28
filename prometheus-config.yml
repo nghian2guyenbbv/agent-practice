@@ -1,0 +1,10 @@
+global:
+  scrape_interval: 5s # Prometheus pulls metrics every 5 seconds
+  evaluation_interval: 5s
+
+scrape_configs:
+  - job_name: 'spring-ai-app'
+    metrics_path: '/actuator/prometheus' # Spring Boot exposes metrics here
+    static_configs:
+      # 'app' = containerized app, host.docker.internal = app run locally with mvn (one of them shows DOWN)
+      - targets: ['app:9292', 'host.docker.internal:9292']

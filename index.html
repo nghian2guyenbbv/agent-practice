@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spring AI RAG + Prometheus + Grafana Observability</title>
+<style>
+  body{font-family:system-ui,Segoe UI,Arial,sans-serif;max-width:960px;margin:2rem auto;padding:0 1rem;line-height:1.6;color:#222}
+  h1,h2,h3{color:#1a3c6e} h2{border-bottom:2px solid #e3e8ef;padding-bottom:.3rem;margin-top:2.2rem}
+  pre{background:#0f172a;color:#e2e8f0;padding:1rem;border-radius:8px;overflow-x:auto;position:relative}
+  code{font-family:Consolas,monospace} p code,li code,td code{background:#eef2f7;padding:1px 5px;border-radius:4px}
+  table{border-collapse:collapse;width:100%} th,td{border:1px solid #d5dbe5;padding:.45rem .7rem;text-align:left} th{background:#f1f5f9}
+  .note{background:#fff8e1;border-left:4px solid #f5b400;padding:.6rem 1rem;border-radius:4px}
+  img{max-width:100%;border:1px solid #ddd;border-radius:6px;margin:.5rem 0}
+  nav a{margin-right:1rem}
+</style>
+</head>
+<body>
+<h1>Spring AI RAG + Prometheus + Grafana</h1>
+<p>A sample project for the Connect team showing how to build an AI application with <strong>Spring AI</strong>
+(chat, chat memory, RAG, tool calling) and observe it with <strong>Micrometer, Prometheus and Grafana</strong>.</p>
+<nav><a href="#overview">Overview</a><a href="#run">Run</a><a href="#curl">cURL tests</a><a href="#prom">Prometheus</a><a href="#grafana">Grafana</a><a href="#trouble">Troubleshooting</a></nav>
+
+<h2 id="overview">1. Overview</h2>
+<table>
+<tr><th>Component</th><th>Technology</th><th>Port</th></tr>
+<tr><td>Application</td><td>Spring Boot 3.5, Spring AI 1.0.3, Java 17</td><td>9292</td></tr>
+<tr><td>LLM + embeddings</td><td>Gemini (<code>gemini-2.5-flash-lite</code>, <code>gemini-embedding-001</code>) through the OpenAI-compatible endpoint</td><td>-</td></tr>
+<tr><td>Vector store (RAG)</td><td>Qdrant</td><td>6333 / 6334 (gRPC)</td></tr>
+<tr><td>Chat memory</td><td>MySQL via <code>JdbcChatMemoryRepository</code> (last 5 messages)</td><td>3306</td></tr>
+<tr><td>Tool calling</td><td><code>RealtimeDataTool</code>: weather (Open-Meteo, no key) and current time</td><td>-</td></tr>
+<tr><td>Metrics</td><td>Actuator + <code>micrometer-registry-prometheus</code></td><td><code>/actuator/prometheus</code></td></tr>
+<tr><td>Prometheus</td><td>Scrapes the app every 5s</td><td>9090</td></tr>
+<tr><td>Grafana</td><td>Dashboards</td><td>3000</td></tr>
+</table>
+<h3>Request flow</h3>
+<pre><code>Client -> Controller -> ChatClient (advisors: logger, chat memory, [RAG QuestionAnswerAdvisor], [tools])
+                              |-> Gemini (chat / embedding)   -> gen_ai_* metrics
+                              |-> Qdrant (similarity search)
+                              |-> MySQL  (conversation memory)
+Prometheus --scrape /actuator/prometheus every 5s--> Grafana (PromQL)</code></pre>
+<h3>Project layout</h3>
+<pre><code>compose.yml              qdrant, mysql, prometheus, grafana
+prometheus-config.yml    scrape config
+src/main/java/com/javatechie
+  config/ChatClientConfig       ChatMemory + ChatClient beans
+  controller/                   OpenAiChatController, OpenAiToolController, RagController
+  rag/                          RAGSampleDataLoader, RAGPdfDataLoader (optional PDF)
+  tool/RealtimeDataTool         @Tool methods
+src/main/resources/application.yaml</code></pre>
+
+<h2 id="run">2. Run the project</h2>
+<ol>
+<li>Get a Gemini API key from Google AI Studio.</li>
+<li>Option A, everything in Docker (app included):
+<pre><code>$env:GEMINI_API_KEY="your-key"
+docker compose -f compose.yml up -d --build</code></pre></li>
+<li>Option B, infrastructure in Docker, app on your host:
+<pre><code>docker compose -f compose.yml up -d qdrant mysql prometheus grafana
+$env:GEMINI_API_KEY="your-key"
+mvn spring-boot:run</code></pre></li>
+<li>Open Swagger: <a href="http://localhost:9292/swagger-ui/index.html">http://localhost:9292/swagger-ui/index.html</a></li>
+</ol>
+<p class="note">Optional: put <code>javatechie_employee_handbook_rag_demo.pdf</code> into <code>src/main/resources</code> to ingest it at startup. Three sample documents are always loaded.</p>
+
+<h2 id="curl">3. Test with cURL</h2>
+<p>On Windows PowerShell use <code>curl.exe</code> (plain <code>curl</code> is an alias of Invoke-WebRequest).</p>
+<h3>Chat (with JDBC memory)</h3>
+<pre><code>curl.exe -G "http://localhost:9292/api/chat" --data-urlencode "message=Hi, my name is Nghia" --data-urlencode "conversationId=user-1"
+curl.exe -G "http://localhost:9292/api/chat" --data-urlencode "message=What is my name?" --data-urlencode "conversationId=user-1"</code></pre>
+<h3>RAG over Qdrant</h3>
+<pre><code>curl.exe -G "http://localhost:9292/rag/connect" --data-urlencode "message=How many days of annual leave do employees get?"
+curl.exe -G "http://localhost:9292/rag/connect" --data-urlencode "message=What is Connect?"</code></pre>
+<h3>Tool calling</h3>
+<pre><code>curl.exe -G "http://localhost:9292/api/tool" --data-urlencode "message=What is the weather in Hanoi?"
+curl.exe -G "http://localhost:9292/api/tool" --data-urlencode "message=What time is it in Asia/Ho_Chi_Minh?"</code></pre>
+<h3>Metrics endpoints</h3>
+<pre><code>curl.exe http://localhost:9292/actuator/health
+curl.exe http://localhost:9292/actuator/prometheus | findstr gen_ai
+curl.exe http://localhost:9090/-/healthy</code></pre>
+<p>Run the chat / RAG / tool calls a few times first so the <code>gen_ai_*</code> metrics have data.</p>
+
+<h2 id="prom">4. Configure Prometheus (step by step)</h2>
+<ol>
+<li><strong>Expose metrics in the app</strong>. Dependencies in <code>pom.xml</code>:
+<pre><code>spring-boot-starter-actuator
+io.micrometer:micrometer-registry-prometheus</code></pre></li>
+<li><strong>Enable the endpoint</strong> in <code>application.yaml</code>:
+<pre><code>management:
+  endpoints:
+    web:
+      exposure:
+        include: [health, metrics, prometheus]</code></pre>
+Verify: <code>curl.exe http://localhost:9292/actuator/prometheus</code></li>
+<li><strong>Create <code>prometheus-config.yml</code></strong>:
+<pre><code>global:
+  scrape_interval: 5s
+  evaluation_interval: 5s
+scrape_configs:
+  - job_name: 'spring-ai-app'
+    metrics_path: '/actuator/prometheus'
+    static_configs:
+      - targets: ['host.docker.internal:9292']</code></pre>
+<code>host.docker.internal</code> lets the container reach the app running on your host.</li>
+<li><strong>Add Prometheus to <code>compose.yml</code></strong> (mount the config at <code>/etc/prometheus/prometheus.yml</code>, publish <code>9090</code>, join the <code>spring-ai</code> network) and run <code>docker compose up -d</code>.</li>
+<li><strong>Verify the target</strong>: open <a href="http://localhost:9090/targets">http://localhost:9090/targets</a>. <code>spring-ai-app</code> must be <strong>UP</strong>.</li>
+<li><strong>Query</strong> at <a href="http://localhost:9090/query">http://localhost:9090/query</a>, e.g. <code>gen_ai_client_operation_seconds_count</code>.</li>
+</ol>
+
+<h2 id="grafana">5. Configure Grafana (step by step)</h2>
+<ol>
+<li>Open <a href="http://localhost:3000">http://localhost:3000</a> and log in with <code>admin</code> / <code>admin</code> (set a new password when asked).</li>
+<li><strong>Add the data source</strong>: Connections -> Data sources -> Add data source -> <strong>Prometheus</strong>.</li>
+<li>Set <strong>Prometheus server URL</strong> to <code>http://prometheus:9090</code> (container name on the shared network, not <code>localhost</code>).</li>
+<li>Click <strong>Save &amp; test</strong>. Expect "Successfully queried the Prometheus API".</li>
+<li><strong>Create a dashboard</strong>: Dashboards -> New -> New dashboard -> Add visualization -> select the Prometheus data source.</li>
+<li>In the query builder pick metric <code>gen_ai_client_operation_seconds_count</code>, add label filter <code>gen_ai_operation_name</code> = <code>chat</code> (or <code>embedding</code>), then Run queries.</li>
+<li>Add more panels with the queries below, set the time range to "Last 15 minutes" and refresh to 5s, then <strong>Save dashboard</strong>.</li>
+</ol>
+<h3>Useful PromQL</h3>
+<table>
+<tr><th>Panel</th><th>Query</th></tr>
+<tr><td>LLM calls per operation</td><td><code>sum by (gen_ai_operation_name) (rate(gen_ai_client_operation_seconds_count[1m]))</code></td></tr>
+<tr><td>Average LLM latency (s)</td><td><code>sum(rate(gen_ai_client_operation_seconds_sum[1m])) / sum(rate(gen_ai_client_operation_seconds_count[1m]))</code></td></tr>
+<tr><td>Token usage by type</td><td><code>sum by (gen_ai_token_type) (increase(gen_ai_client_token_usage_total[5m]))</code></td></tr>
+<tr><td>Tool call count</td><td><code>sum by (spring_ai_kind) (spring_ai_tool_call_seconds_count)</code> (if present)</td></tr>
+<tr><td>HTTP request rate</td><td><code>sum by (uri) (rate(http_server_requests_seconds_count[1m]))</code></td></tr>
+</table>
+<p class="note">Exact metric names can vary by Spring AI version. Open the Metrics browser in Grafana or
+<code>curl.exe http://localhost:9292/actuator/prometheus</code> to list what your version exposes.
+The <code>grafana-data</code> volume keeps your dashboards across restarts.</p>
+
+<h2 id="trouble">6. Troubleshooting</h2>
+<table>
+<tr><th>Symptom</th><th>Fix</th></tr>
+<tr><td>Prometheus target DOWN</td><td>App must be running on 9292; on Linux keep <code>extra_hosts: host.docker.internal:host-gateway</code> in compose.</td></tr>
+<tr><td>Grafana "connection refused"</td><td>Use <code>http://prometheus:9090</code>, not <code>localhost</code>.</td></tr>
+<tr><td>No <code>gen_ai_*</code> metrics</td><td>Call the chat / RAG endpoints at least once.</td></tr>
+<tr><td>401/403 from Gemini</td><td>Check <code>GEMINI_API_KEY</code> and the model names in <code>application.yaml</code>.</td></tr>
+<tr><td>Qdrant dimension error</td><td>Delete the <code>javatechie_handbook</code> collection after changing the embedding model.</td></tr>
+</table>
+</body>
+</html>
